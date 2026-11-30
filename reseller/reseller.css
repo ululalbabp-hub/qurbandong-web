@@ -216,3 +216,4 @@ body.ada-tab main{padding-bottom:150px}
 .lain-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;text-decoration:none;color:inherit}
 .lain-row .grow{min-width:0}
 .hp-jebak{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+footer.kaki a{color:inherit;font-weight:700}

@@ -38,8 +38,8 @@
     clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('on'); }, 3200);
   }
   function copy(text) {
-    function fb() { var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Tautan disalin'); } catch (e) { toast('Salin manual: tekan lama pada tautan'); } document.body.removeChild(ta); }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Tautan disalin'); }, fb); else fb();
+    function fb() { var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Disalin'); } catch (e) { toast('Salin manual: tekan lama pada tautan'); } document.body.removeChild(ta); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Disalin'); }, fb); else fb();
   }
   function go(path) { if (location.hash === '#' + path) route(); else location.hash = path; }
 
@@ -169,6 +169,27 @@
     document.getElementById('t-count').innerHTML = '<b>' + list.length + '</b> domba tersedia';
     $all('#t-chips .chip').forEach(function (c) { var on = (c.dataset.k || '') === T.rentang; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   }
+  function sosmed(res) {
+    var a = [];
+    if (res.ig) a.push('<a href="https://instagram.com/' + encodeURIComponent(res.ig) + '" target="_blank" rel="noopener">Instagram @' + esc(res.ig) + '</a>');
+    if (res.fb) a.push('<a href="https://facebook.com/' + encodeURIComponent(res.fb) + '" target="_blank" rel="noopener">Facebook ' + esc(res.fb) + '</a>');
+    return a.length ? '<div class="small" style="margin-top:6px">' + a.join(' · ') + '</div>' : '';
+  }
+  function caraPesan(d) {
+    var langkah = [
+      ['Pilih domba', 'Lihat foto, video, dan bobot terakhir. Domba yang Anda pilih punya eartag sendiri, bukan domba "acak".'],
+      ['Tekan "Pesan sekarang"', 'Isi nama dan nomor WhatsApp. Domba langsung dikunci atas nama Anda, tanpa daftar akun.'],
+      ['Bayar DP ' + d.dpPersen + '%', 'Penjual menghubungi Anda lewat WhatsApp. Nomor rekening tujuan ada di halaman pantau pesanan Anda.'],
+      ['Pantau domba Anda', 'Foto dan video diperbarui tiap bulan. Bobot akhir ditimbang menjelang Iduladha dan dikabari lewat tautan pantau.'],
+      ['Pelunasan & pengiriman', 'Lunas paling lambat H-1 pengiriman. Anda memilih tanggal kirim saat melengkapi data pesanan.']
+    ];
+    return '<section class="stack-s"><h2>Cara memesan</h2><div class="card stack-s">' + langkah.map(function (l, i) {
+      return '<div class="langkah"><div class="no">' + (i + 1) + '</div><div><b>' + l[0] + '</b><div class="small muted">' + l[1] + '</div></div></div>';
+    }).join('') + '</div><div class="card soft small stack-s"><b>Penting diketahui</b>' +
+      '<div>• Harga per kg: total = bobot akhir × harga/kg, maksimal sampai batas atas target bobot. Harga tetap: total sama berapa pun bobot akhir.</div>' +
+      '<div>• Pesanan dikunci di awal. Hubungi penjual bila ingin membatalkan atau mengganti domba.</div>' +
+      '<div>• Simpan tautan pantau Anda; itu "kunci" pesanan Anda dan tanpa kata sandi.</div></div></section>';
+  }
   function pToko(slug) {
     tab(false); muat('Memuat toko…');
     api('rsToko', { slug: slug, token: '' }).then(function (d) {
@@ -190,8 +211,9 @@
           : '<div class="card center muted">Katalog sedang disiapkan. Silakan hubungi kami lewat WhatsApp.</div>') +
         (lain ? '<section class="stack-s"><h2>Bobot lain yang bisa dipesan</h2><p class="small muted">Stok di kandang yang belum tampil di katalog. Tanyakan harganya, kami kabari lewat WhatsApp.</p><div class="stack-s">' + lain + '</div></section>' : '') +
         (url ? '<a class="card soft stack-s" style="text-decoration:none" href="' + esc(url) + '" target="_blank" rel="noopener"><b>Ada pertanyaan atau butuh bobot lain?</b><span class="small">Hubungi ' + esc(res.nama) + ' lewat WhatsApp.</span><b class="small">Konsultasi via WhatsApp →</b></a>' : '') +
+        caraPesan(d) +
         '<p class="tiny muted">Harga per kg: harga akhir = bobot saat timbang akhir × harga/kg, maksimal sampai batas atas target. Harga tetap: sama berapa pun bobot akhir.</p></main></div>' +
-        '<footer class="kaki">' + esc(res.nama) + '<br>Domba dari Qurbandong Farm, Gunung Wangun, Bogor</footer>');
+        '<footer class="kaki">' + esc(res.nama) + sosmed(res) + '<br>Domba dari Qurbandong Farm, Gunung Wangun, Bogor</footer>');
       drawToko();
     }, function (e) { setTema('baby'); gagal(e); });
   }
@@ -238,6 +260,12 @@
 
   /* ================= KONSUMEN: PANTAU & LENGKAPI ================= */
   var TOKEN_RE = /^[A-Za-z0-9]{24,64}$/;
+  function rekHtml(res) {
+    var r = res.rek || []; if (!r.length) return '';
+    return '<div class="card soft stack-s"><b>Transfer ke rekening ' + esc(res.nama) + '</b>' + (res.atasNama ? '<div class="small">a.n. <b>' + esc(res.atasNama) + '</b></div>' : '') +
+      r.map(function (x) { return '<div class="row between small" style="gap:10px"><span><b>' + esc(x.bank) + '</b> ' + esc(x.no) + '</span><button class="btn sm dark" type="button" data-act="salin" data-t="' + esc(String(x.no).replace(/\D/g, '')) + '">Salin</button></div>'; }).join('') +
+      '<div class="tiny muted">Setelah transfer, kirim bukti lewat WhatsApp ke penjual agar pembayaran dicatat.</div></div>';
+  }
   function pPantau(token) {
     tab(false); muat('Memuat pesanan…');
     if (!TOKEN_RE.test(token)) return gagal(new Error('Tautan tidak valid.'));
@@ -259,6 +287,7 @@
         '<section class="stack-s"><h2>Pembayaran</h2><div>' + kv('Harga', h.final ? rp(h.total) : (h.mode === 'flat' ? rp(h.total) : 'Estimasi ' + rp(h.est))) +
         (h.mode === 'kg' && !h.final ? '<div class="small muted" style="padding:6px 0">Harga ' + rp(h.hargaJual) + '/kg, mengikuti bobot saat ditimbang.</div>' : '') +
         kv('Sudah dibayar', '<span class="pos">' + rp(h.paid) + '</span>') + kv(h.final ? 'Sisa pembayaran' : 'Perkiraan sisa', rp(h.sisa)) + (h.kelebihan ? kv('Kelebihan bayar', rp(h.kelebihan)) : '') + '</div>' +
+        rekHtml(d.reseller) +
         '<p class="small muted">DP ' + d.reseller.dpPersen + '%: ' + rp(h.dp) + '. Lunas paling lambat H-1 pengiriman' + (d.jatuhTempo ? ' (' + tglIso(d.jatuhTempo) + ')' : '') + '. Pembayaran dilakukan ke ' + esc(d.reseller.nama) + '.</p></section>' +
         '<section class="stack-s"><h2>Perjalanan pesanan</h2><div>' + lang + '</div></section>' +
         (!batal && h.paid < h.dp && d.reseller.wa ? '<a class="btn block" target="_blank" rel="noopener" href="' + esc(waLink(d.reseller, 'Assalamu\'alaikum ' + d.reseller.nama + ', saya ' + (k.nama || '') + ' pemesan domba ' + d.tag + ' (pesanan ' + d.id + '). Saya ingin konfirmasi DP ' + rp(h.dp) + '.')) + '">Konfirmasi DP lewat WhatsApp</a>' : '') +
