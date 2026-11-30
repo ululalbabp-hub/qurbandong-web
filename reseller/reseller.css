@@ -164,4 +164,51 @@ body.tema-qd .bar i{background:#E9762B}
 .link-box{display:flex;gap:8px;align-items:center;background:var(--soft);border-radius:12px;padding:8px 8px 8px 12px;font-size:12.5px;word-break:break-all}
 .link-box span{flex:1;min-width:0}
 footer.kaki{margin-top:28px;padding:16px 20px;background:var(--ok-bg);color:#2F5A39;font-size:12.5px;line-height:1.5;text-align:center}
+
+
+/* katalog ala Qurbandong: kartu domba sederhana */
+.wrap.grid-w{max-width:1040px}.wrap.mid{max-width:760px}
+.grid-s{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:720px){.grid-s{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1000px){.grid-s{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.sheep{text-decoration:none;color:var(--ink);background:var(--surface);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(18,32,43,.1)}
+a.sheep:hover{box-shadow:0 4px 14px rgba(18,32,43,.16)}
+.sheep.off{opacity:.62}
+.sheep .ph{position:relative;aspect-ratio:3/4;background:linear-gradient(135deg,#F3E6EC,#E3F6FD);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+.sheep .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sheep .ph .pill{position:absolute;top:8px;left:8px}
+.sheep .vbadge{position:absolute;right:8px;bottom:8px;background:rgba(18,32,43,.72);color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:3px 9px}
+.sheep .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px}
+.sheep .harga{font-weight:700;color:var(--accent);margin-top:4px;font-size:15.5px}
+.sheep .harga.belum{color:var(--muted);font-weight:600}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.chips.scroll .chip{flex:none;white-space:nowrap}
+.mets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mets .stat{padding:10px}.mets .stat b{font-size:17px}
+.harga-besar{font-family:var(--display);font-weight:700;font-size:30px;color:var(--accent);line-height:1.1}
+main.pb-cta{padding-bottom:110px}
+.sticky-cta{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -2px 10px rgba(18,32,43,.1);padding:12px 20px calc(12px + env(safe-area-inset-bottom,0));display:flex;gap:12px;align-items:center;z-index:20}
+.sticky-cta .btn{flex:none}
+.check{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
+.check input,.srow-chk input{width:20px;height:20px;accent-color:var(--btn)}
+
+/* halaman atur harga (daftar baris ala admin Qurbandong) */
+.srow-list{padding:0;overflow:hidden}
+.srow{display:grid;grid-template-columns:auto 56px minmax(0,1fr);gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.srow[hidden]{display:none}
+.srow.dirty{background:var(--yellow)}
+.srow.kunci{opacity:.7}
+.srow-chk{display:flex;align-items:center;justify-content:center;min-width:28px;min-height:44px}
+.srow-img{width:56px;height:56px;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#F3E6EC,#E3F6FD)}
+.srow-img img{width:100%;height:100%;object-fit:cover;display:block}
+.srow-info{min-width:0;display:flex;flex-direction:column;gap:2px}
+.srow-warn{color:var(--warn);font-weight:600}
+.srow-in{grid-column:1/-1;display:flex;gap:8px}
+.srow-in.ro{font-weight:700;color:var(--accent);padding-left:38px}
+.srow-in select{flex:none;min-height:46px;padding:0 10px;border:1px solid var(--input);border-radius:12px;background:#fff;font-size:15px}
+.srow-in .input{min-height:46px;flex:1;min-width:0}
+@media(min-width:620px){.srow{grid-template-columns:auto 56px minmax(0,1fr) auto}.srow-in{grid-column:auto;width:300px}.srow-in.ro{width:auto}}
+.savebar{position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom,0));background:var(--ink);color:#fff;z-index:19;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 20px;font-weight:600;font-size:14px}
+body.ada-tab main{padding-bottom:150px}
 @media print{.tabs,.top{display:none}}

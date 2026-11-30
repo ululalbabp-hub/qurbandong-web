@@ -79,7 +79,7 @@
       (opts.keluar ? '<button class="keluar" data-act="keluar" type="button">Keluar</button>' : '<span class="by">QURBANDONG</span>') + '</div></header>';
   }
   function tabs(aktif) {
-    var t = [['dasbor', 'Dasbor'], ['katalog', 'Katalog'], ['pesanan', 'Pesanan']];
+    var t = [['dasbor', 'Dasbor'], ['katalog', 'Katalog'], ['harga', 'Harga'], ['pesanan', 'Pesanan']];
     return '<nav class="tabs" aria-label="Menu utama"><div class="wrap">' + t.map(function (x) {
       return '<a href="#/' + x[0] + '"' + (aktif === x[0] ? ' class="on" aria-current="page"' : '') + '>' + x[1] + '</a>';
     }).join('') + '</div></nav>';
@@ -153,27 +153,62 @@
 
   /* ================= TOKO PUBLIK ================= */
   function waLink(res, teks) { return res.wa ? 'https://wa.me/' + waNum(res.wa) + '?text=' + encodeURIComponent(teks) : ''; }
+  var T = { d: null, slug: '', rentang: '' };
+  function kartuToko(slug, x) {
+    return '<a class="sheep" href="#/toko/' + encodeURIComponent(slug) + '/' + encodeURIComponent(x.tag) + '"><div class="ph">' +
+      (x.foto ? '<img src="' + esc(x.foto) + '" alt="Foto domba ' + esc(x.tag) + '" loading="lazy" referrerpolicy="no-referrer">' : '<span class="ph-kosong">Foto belum ada</span>') +
+      '<span class="pill">Tersedia</span>' + (x.video ? '<span class="vbadge">▶ Video</span>' : '') + '</div><div class="body">' +
+      '<span class="tiny muted bold">' + esc(x.tag) + '</span><span class="bold">Target ' + kgf(x.min) + '–' + kgf(x.max) + ' kg</span>' +
+      '<span class="tiny">Sekarang ' + (x.bobot ? kgf(x.bobot) + ' kg' : '–') + (x.naikBulan ? ' · +' + kgf(x.naikBulan) + '/bln' : '') + '</span>' +
+      '<span class="harga">' + hargaTeks(x.mode, x.harga) + '</span><span class="tiny muted">' + (x.mode === 'flat' ? 'Harga tetap per ekor' : 'Estimasi ' + rp(x.est)) + '</span></div></a>';
+  }
+  function drawToko() {
+    var d = T.d, list = d.items.filter(function (x) { return !T.rentang || (x.min + '-' + x.max) === T.rentang; });
+    var g = document.getElementById('t-grid'); if (!g) return;
+    g.innerHTML = list.length ? list.map(function (x) { return kartuToko(T.slug, x); }).join('') : '<div class="card center muted" style="grid-column:1/-1">Belum ada domba untuk rentang ini.</div>';
+    document.getElementById('t-count').innerHTML = '<b>' + list.length + '</b> domba tersedia';
+    $all('#t-chips .chip').forEach(function (c) { var on = (c.dataset.k || '') === T.rentang; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  }
   function pToko(slug) {
     tab(false); muat('Memuat toko…');
     api('rsToko', { slug: slug, token: '' }).then(function (d) {
       var res = d.reseller; pakaiRes(res); document.title = res.nama + ' · Domba Qurban';
-      var cards = d.grup.map(function (g) {
-        var habis = g.tersedia <= 0, teks = 'Assalamu\'alaikum ' + res.nama + ', saya ingin memesan domba qurban target ' + g.min + '–' + g.max + ' kg (' + hargaTeks(g.mode, g.harga) + ').';
-        var url = waLink(res, teks);
-        return '<article class="card pink domba"><div class="row between" style="align-items:flex-start"><div><div class="judul">Domba Tanduk · ' + g.min + '–' + g.max + ' kg</div><div class="small muted">Sehat dan gemuk, dipilih langsung dari kandang Qurbandong</div></div>' +
-          (habis ? '<span class="pill gray">Habis</span>' : '<span class="pill blue">Sisa ' + g.tersedia + ' ekor</span>') + '</div>' +
-          mediaHtml({ foto: g.foto, fotoUtama: g.foto, video: g.video, tag: g.min + '-' + g.max }) +
-          '<div class="row between" style="align-items:flex-end"><div><div class="small muted">Harga</div><div style="font-family:var(--display);font-weight:700;font-size:28px;color:var(--accent);line-height:1.1">' + hargaTeks(g.mode, g.harga) + '</div>' +
-          '<div class="small muted">' + (g.mode === 'kg' ? 'Estimasi ' + rp(g.est) + ' · harga akhir mengikuti bobot saat ditimbang' : 'Harga tetap per ekor') + '</div></div>' +
-          '<div class="right small muted">DP ' + d.dpPersen + '%<br><b style="color:var(--ink)">' + rp(g.dp) + '</b></div></div>' +
-          (url && !habis ? '<a class="btn block" href="' + esc(url) + '" target="_blank" rel="noopener">Pesan lewat WhatsApp</a>' : '<span class="btn block off">' + (habis ? 'Stok habis' : 'Hubungi ' + esc(res.nama)) + '</span>') + '</article>';
+      if (T.slug !== slug) T.rentang = '';
+      T.d = d; T.slug = slug;
+      if (T.rentang && !d.rentang.some(function (r) { return r.key === T.rentang; })) T.rentang = '';
+      var chips = '<button type="button" class="chip" data-act="t-filter" data-k="">Semua (' + d.items.length + ')</button>' + d.rentang.map(function (r) {
+        return '<button type="button" class="chip" data-act="t-filter" data-k="' + esc(r.key) + '">' + kgf(r.min) + '–' + kgf(r.max) + ' kg (' + r.n + ')</button>';
       }).join('');
-      render(head(res, 'Domba qurban ' + (res.musim || ''), { judul: res.nama }) + '<div class="wrap"><main class="stack">' +
-        '<section class="card soft stack-s"><h1 style="font-size:27px">Pilih domba qurban sesuai target bobot, langsung dari kandang</h1><p>Bayar DP ' + d.dpPersen + '%, lunasi paling lambat H-1 pengiriman.</p></section>' +
-        (cards || '<div class="card center muted">Katalog sedang disiapkan. Silakan hubungi kami lewat WhatsApp.</div>') +
-        '<section class="card yellow"><b>Butuh paket masak &amp; catering?</b> Tanyakan ke kami saat memesan.</section></main></div>' +
+      var url = waLink(res, 'Assalamu\'alaikum ' + res.nama + ', saya ingin bertanya tentang domba qurban.');
+      render(head(res, 'Domba qurban ' + (res.musim || ''), { judul: res.nama }) + '<div class="wrap grid-w"><main class="stack">' +
+        '<div class="stack-s"><h1>Pilih domba qurbanmu</h1><p class="muted">Domba asli bereartag, dipilih langsung dari kandang Qurbandong. DP ' + d.dpPersen + '%, lunasi paling lambat H-1 pengiriman.</p></div>' +
+        (d.items.length ? '<div class="chips scroll" id="t-chips" role="group" aria-label="Filter target bobot">' + chips + '</div><span class="small muted" id="t-count"></span><div class="grid-s" id="t-grid"></div>'
+          : '<div class="card center muted">Katalog sedang disiapkan. Silakan hubungi kami lewat WhatsApp.</div>') +
+        (url ? '<a class="card soft stack-s" style="text-decoration:none" href="' + esc(url) + '" target="_blank" rel="noopener"><b>Ada pertanyaan atau butuh bobot lain?</b><span class="small">Hubungi ' + esc(res.nama) + ' lewat WhatsApp.</span><b class="small">Konsultasi via WhatsApp →</b></a>' : '') +
+        '<p class="tiny muted">Harga per kg: harga akhir = bobot saat timbang akhir × harga/kg, maksimal sampai batas atas target. Harga tetap: sama berapa pun bobot akhir.</p></main></div>' +
         '<footer class="kaki">' + esc(res.nama) + '<br>Domba dari Qurbandong Farm, Gunung Wangun, Bogor</footer>');
+      drawToko();
     }, function (e) { setTema('baby'); gagal(e); });
+  }
+  function pTokoDomba(slug, tag) {
+    tab(false); muat('Memuat domba…'); tag = String(tag || '').toUpperCase();
+    var kembali = '#/toko/' + encodeURIComponent(slug);
+    api('rsTokoDomba', { slug: slug, tag: tag, token: '' }).then(function (d) {
+      var res = d.reseller, x = d.domba, kgm = d.mode === 'kg', mid = (x.min + x.max) / 2; pakaiRes(res); document.title = x.tag + ' · ' + res.nama;
+      var url = waLink(res, 'Assalamu\'alaikum ' + res.nama + ', saya ingin memesan domba qurban ' + x.tag + ' (target ' + kgf(x.min) + '–' + kgf(x.max) + ' kg, ' + hargaTeks(d.mode, d.harga) + ').');
+      var rw = (x.riwayat || []).slice(-4).reverse();
+      render(head(res, 'Domba qurban ' + (res.musim || ''), { judul: res.nama }) + '<div class="wrap"><main class="stack pb-cta">' +
+        '<a class="small bold" href="' + kembali + '" style="text-decoration:none">← Semua domba</a>' +
+        '<div class="stack-s"><h1 style="font-size:34px">' + esc(x.tag) + '</h1><div class="small muted">Domba Tanduk' + (x.sex ? ' · ' + esc(x.sex) : '') + (x.umur ? ' · umur ± ' + esc(x.umur) : '') + '</div></div>' +
+        mediaHtml(x, true) + thumbsHtml(x) +
+        '<div class="mets"><div class="stat"><small>Target bobot</small><b>' + kgf(x.min) + '–' + kgf(x.max) + ' kg</b></div><div class="stat"><small>Bobot terakhir</small><b>' + (x.bobot ? kgf(x.bobot) + ' kg' : '–') + '</b><em>' + (x.tglTimbang ? 'timbang ' + tglIso(x.tglTimbang) : '') + '</em></div><div class="stat"><small>Kenaikan</small><b>' + (x.naikBulan ? '+' + kgf(x.naikBulan) + ' kg' : '–') + '</b><em>per bulan</em></div></div>' +
+        '<section class="card pink stack-s"><div class="small muted">Harga</div><div class="harga-besar">' + hargaTeks(d.mode, d.harga) + '</div><div class="small muted">' + (kgm ? 'Estimasi ' + rp(d.est) + ' untuk ' + kgf(mid) + ' kg' : 'Harga tetap per ekor, berapa pun bobot akhirnya') + '</div>' +
+        '<div class="kv"><span>DP ' + d.dpPersen + '%</span><b>' + rp(d.dp) + '</b></div><div class="kv"><span>Pelunasan</span><b>paling lambat H-1 pengiriman</b></div></section>' +
+        (kgm ? '<div class="card soft small">Harga akhir = bobot saat timbang akhir × ' + rp(d.harga) + '/kg, maksimal sampai batas atas target (' + kgf(x.max) + ' kg). Lebih dari target = bonus untuk Anda.</div>' : '') +
+        (rw.length ? '<section class="card stack-s"><b>Riwayat bobot</b>' + rw.map(function (r) { return kv(tglIso(r.t), kgf(r.kg) + ' kg'); }).join('') + '</section>' : '') +
+        '</main></div><div class="sticky-cta"><div class="grow"><div class="tiny muted">Harga</div><b style="font-family:var(--display);font-size:19px">' + hargaTeks(d.mode, d.harga) + '</b></div>' +
+        (url ? '<a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">Pesan lewat WhatsApp</a>' : '<span class="btn off">Hubungi ' + esc(res.nama) + '</span>') + '</div>');
+    }, function (e) { gagal(e, kembali); });
   }
 
   /* ================= KONSUMEN: PANTAU & LENGKAPI ================= */
@@ -244,7 +279,7 @@
         '<div class="eyebrow">Uang konsumen</div><div class="grid2">' + stat('Total harga jual', rp(r.hargaTotal)) + stat('Sudah diterima', rp(r.uangKonsumen)) + stat('Sisa dari konsumen', rp(r.sisaKonsumen)) + stat('Perkiraan laba', '<span class="' + (r.laba < 0 ? 'neg' : 'pos') + '">' + rp(r.laba) + '</span>', 'sebelum bobot akhir final') + '</div>' +
         (d.perlu.length ? '<section class="stack-s"><h2>Perlu tindakan</h2>' + d.perlu.map(function (p) { return '<a class="card row between" style="text-decoration:none" href="#/pesanan/' + p.id + '"><div><b>' + esc(p.tag) + (p.nama ? ' · ' + esc(p.nama) : '') + '</b><div class="small muted">' + esc(p.alasan) + '</div></div><span aria-hidden="true">›</span></a>'; }).join('') + '</section>' : '') +
         '<a class="btn block" href="#/katalog">Lihat katalog domba</a>' +
-        '<section class="card soft stack-s"><b>Toko untuk konsumen Anda</b><div class="link-box"><span>' + esc(tokoUrl) + '</span><button class="btn sm dark" type="button" data-act="salin" data-t="' + esc(tokoUrl) + '">Salin</button></div><div class="small">Bagikan ke calon pembeli. Harga yang tampil sesuai harga yang Anda atur di katalog.</div></section>' +
+        '<section class="card soft stack-s"><b>Toko untuk konsumen Anda</b><div class="link-box"><span>' + esc(tokoUrl) + '</span><button class="btn sm dark" type="button" data-act="salin" data-t="' + esc(tokoUrl) + '">Salin</button></div><div class="small">Bagikan ke calon pembeli. Domba yang sudah Anda beri harga (menu Harga) otomatis tampil di sini.</div></section>' +
         '<div class="small muted">Rekening setoran dikonfirmasi langsung ke Qurbandong. Penimbangan akhir ' + tglIso(d.tgl.timbang) + '.</div></main></div>' + tabs('dasbor'));
     }, function (e) { gagal(e); });
   }
@@ -261,20 +296,26 @@
   }
   function drawKatalog(d) {
     var items = d.items.filter(function (i) { return filterKat === 'semua' || (i.min + '-' + i.max) === filterKat; });
-    var chips = '<button type="button" class="chip' + (filterKat === 'semua' ? ' on' : '') + '" data-act="filter-kat" data-k="semua">Semua</button>' + d.grup.map(function (g) {
-      return '<button type="button" class="chip' + (filterKat === g.key ? ' on' : '') + '" data-act="filter-kat" data-k="' + g.key + '">' + g.min + '–' + g.max + ' kg</button>';
+    var cnt = {}; d.items.forEach(function (i) { var k = i.min + '-' + i.max; cnt[k] = (cnt[k] || 0) + 1; });
+    var belum = d.items.filter(function (i) { return i.status === 'Tersedia' && !(i.harga && i.harga.ada); }).length;
+    var chips = '<button type="button" class="chip' + (filterKat === 'semua' ? ' on' : '') + '" data-act="filter-kat" data-k="semua">Semua (' + d.items.length + ')</button>' + d.grup.map(function (g) {
+      return '<button type="button" class="chip' + (filterKat === g.key ? ' on' : '') + '" data-act="filter-kat" data-k="' + g.key + '">' + kgf(g.min) + '–' + kgf(g.max) + ' kg (' + (cnt[g.key] || 0) + ')</button>';
     }).join('');
     var cards = items.map(function (i) {
-      var hrg = i.harga && i.harga.ada ? hargaTeks(i.harga.mode, i.harga.harga) : 'Belum diatur';
-      var cta = i.status === 'Tersedia' ? '<a class="btn block" href="#/domba/' + esc(i.tag) + '">' + (i.harga && i.harga.ada ? 'Booking domba ini' : 'Atur harga &amp; booking') + '</a>'
-        : i.status === 'Dibooking Anda' ? '<a class="btn ghost block" href="#/pesanan/' + esc(i.bookingId) + '">Lihat pesanan</a>' : '<span class="btn block off">Ditahan pembeli lain</span>';
-      return '<article class="card domba"><div class="row between" style="align-items:flex-start"><div><div class="judul">' + esc(i.tag) + ' · Tanduk</div><div class="small muted">Target <b style="color:var(--ink)">' + i.min + '–' + i.max + ' kg</b> · kini <b style="color:var(--ink)">' + (i.bobot ? kgf(i.bobot) + ' kg' : '–') + '</b></div></div>' + statusPill(i.status) + '</div>' +
-        mediaHtml({ foto: i.foto, fotoUtama: i.foto, video: i.video, tag: i.tag }) +
-        '<div class="mini"><div><small>Modal (estimasi)</small><b>' + rp(i.modalMin) + '–' + rp(i.modalMax).replace('Rp', '') + '</b><em>Final: bobot akhir × ' + rp(d.reseller.modalKg) + '</em></div><div><small>Harga jual Anda</small><b>' + hrg + '</b><em>' + (i.harga && i.harga.ada ? (i.harga.mode === 'kg' ? 'Harga per kg' : 'Harga tetap') : 'Atur dulu sebelum booking') + '</em></div></div>' + cta + '</article>';
+      var h = i.harga && i.harga.ada, href = i.status === 'Tersedia' ? '#/domba/' + esc(i.tag) : i.status === 'Dibooking Anda' ? '#/pesanan/' + esc(i.bookingId) : '';
+      var inner = '<div class="ph">' + (i.foto ? '<img src="' + esc(i.foto) + '" alt="Foto domba ' + esc(i.tag) + '" loading="lazy" referrerpolicy="no-referrer">' : '<span class="ph-kosong">Foto belum ada</span>') +
+        statusPill(i.status) + (i.video ? '<span class="vbadge">▶ Video</span>' : '') + '</div><div class="body">' +
+        '<span class="tiny muted bold">' + esc(i.tag) + '</span><span class="bold">Target ' + kgf(i.min) + '–' + kgf(i.max) + ' kg</span>' +
+        '<span class="tiny">Sekarang ' + (i.bobot ? kgf(i.bobot) + ' kg' : '–') + '</span>' +
+        (h ? '<span class="harga">' + hargaTeks(i.harga.mode, i.harga.harga) + '</span>' : '<span class="harga belum">Belum diatur</span>') +
+        '<span class="tiny muted">Modal ' + rp(i.modalMin) + '–' + rp(i.modalMax).replace('Rp', '') + '</span></div>';
+      return href ? '<a class="sheep" href="' + href + '">' + inner + '</a>' : '<div class="sheep off">' + inner + '</div>';
     }).join('');
-    render(head(d.reseller, 'Admin reseller', { keluar: true, home: '#/dasbor' }) + '<div class="wrap"><main class="stack">' +
+    render(head(d.reseller, 'Admin reseller', { keluar: true, home: '#/dasbor' }) + '<div class="wrap grid-w"><main class="stack">' +
       '<div class="stack-s"><h1>Katalog domba</h1><span class="pill"><span class="dot"></span>Stok live Qurbandong · booking langsung mengunci stok</span></div>' +
-      '<div class="chips" role="group" aria-label="Filter target bobot">' + chips + '</div>' + (cards || '<div class="card center muted">Tidak ada domba untuk filter ini.</div>') + '</main></div>' + tabs('katalog'));
+      (belum ? '<a class="card yellow row between" style="text-decoration:none" href="#/harga"><span><b>' + belum + ' domba belum ada harganya</b><br><span class="small">Atur harga satu per satu atau sekaligus agar tampil di toko.</span></span><b>Atur harga →</b></a>' : '') +
+      '<div class="chips scroll" role="group" aria-label="Filter target bobot">' + chips + '</div>' +
+      (cards ? '<div class="grid-s">' + cards + '</div>' : '<div class="card center muted">Tidak ada domba untuk filter ini.</div>') + '</main></div>' + tabs('katalog'));
   }
 
   /* ================= RESELLER: ATUR HARGA & BOOKING ================= */
@@ -285,7 +326,7 @@
       var it = d.items.filter(function (x) { return x.tag === tag; })[0];
       if (!it) { toast('Domba ini sudah tidak tersedia.'); return go('/katalog'); }
       if (it.status === 'Dibooking Anda') return go('/pesanan/' + it.bookingId);
-      var rule = d.aturan.filter(function (a) { return a.key === it.min + '-' + it.max; })[0], mk = d.reseller.modalKg;
+      var rule = it.harga && it.harga.ada ? { mode: it.harga.mode, harga: it.harga.harga, tampil: true } : null, mk = d.reseller.modalKg;
       P = { it: it, mk: mk, res: d.reseller, mode: rule ? rule.mode : 'kg', kg: (rule && rule.mode === 'kg') ? rule.harga : mk + 20000, flat: (rule && rule.mode === 'flat') ? rule.harga : Math.round((it.modalMax + 700000) / 50000) * 50000, ada: !!rule, tampil: rule ? rule.tampil : true };
       render(head(d.reseller, 'Admin reseller', { keluar: true, home: '#/dasbor' }) + '<div class="wrap"><main class="stack">' +
         '<a class="small bold" href="#/katalog" style="text-decoration:none">← Katalog</a>' +
@@ -294,7 +335,7 @@
         '<div class="card soft row between"><div class="small">Modal dari Qurbandong<br>bobot akhir × ' + rp(mk) + '</div><div class="right" style="font-family:var(--display);font-weight:700;font-size:19px;line-height:1.2">' + rp(it.modalMin) + '–<br>' + rp(it.modalMax).replace('Rp', '') + '</div></div>' +
         '<section class="stack"><h2>Cara menentukan harga jual</h2><div class="seg" role="group" aria-label="Cara harga"><button type="button" data-act="mode" data-m="kg">Per kg</button><button type="button" data-act="mode" data-m="flat">Harga tetap</button></div><div id="harga-panel" class="stack"></div></section>' +
         '<div class="row"><button class="btn ghost grow" type="button" data-act="simpan-harga">Simpan harga</button><button class="btn grow" style="flex:1.2" type="button" data-act="booking-form">Booking domba ini</button></div>' +
-        '<div class="small muted">“Simpan harga” berlaku untuk toko dan semua domba target ' + it.min + '–' + it.max + ' kg. “Booking” memakai harga yang tampil di atas untuk domba ini saja.</div></main></div>');
+        '<div class="small muted">“Simpan harga” berlaku untuk domba ini dan langsung tampil di toko. Mau mengatur banyak domba sekaligus? Buka menu <a href="#/harga" class="bold">Harga</a>. “Booking” memakai harga yang tampil di atas.</div></main></div>');
       drawHarga();
     }, function (e) { gagal(e, '#/katalog'); });
   }
@@ -312,12 +353,12 @@
       '<div class="center small muted">' + (isKg ? 'Estimasi ' + kgf(mid) + ' kg = ' + rp(est) : 'Harga tetap per ekor') + '</div>' +
       '<div class="chips" style="justify-content:center">' + chipV.map(function (v) { return '<button class="chip' + (v === h ? ' on' : '') + '" type="button" data-act="chip-harga" data-v="' + v + '">' + hargaTeks(P.mode, v) + '</button>'; }).join('') + '</div>' +
       '<div class="stack-s"><div class="eyebrow">Kalau bobot akhirnya…</div><div class="tbl">' + rows + '</div>' + (rugi ? '<div class="neg small bold">Harga jual bisa di bawah modal. Anda akan rugi bila bobot akhir seperti ini.</div>' : '') + '</div>' +
-      '<div class="stack-s"><div class="eyebrow">Tampil di toko ' + esc(P.res.nama) + '</div><div class="card pink row between"><div><b>Domba Tanduk · ' + it.min + '–' + it.max + ' kg</b><div class="small muted">DP ' + P.res.dpPersen + '% sekitar ' + rp(dp) + '</div></div><div style="font-family:var(--display);font-weight:700;font-size:21px;color:var(--accent)">' + hargaTeks(P.mode, h) + '</div></div></div>';
+      '<div class="stack-s"><div class="eyebrow">Tampil di toko ' + esc(P.res.nama) + '</div><div class="card pink row between"><div><b>' + esc(it.tag) + ' · ' + it.min + '–' + it.max + ' kg</b><div class="small muted">DP ' + P.res.dpPersen + '% sekitar ' + rp(dp) + '</div></div><div style="font-family:var(--display);font-weight:700;font-size:21px;color:var(--accent)">' + hargaTeks(P.mode, h) + '</div></div></div>';
     $all('[data-act="mode"]').forEach(function (b) { b.classList.toggle('on', b.dataset.m === P.mode); b.setAttribute('aria-pressed', b.dataset.m === P.mode ? 'true' : 'false'); });
   }
   function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   function simpanHarga() {
-    return api('rsSimpanHarga', { min: P.it.min, max: P.it.max, mode: P.mode, harga: hargaNow() }).then(function () { S.katalog = null; P.ada = true; toast('Harga tersimpan dan tampil di toko.'); });
+    return api('rsSimpanHargaMassal', { items: [{ tag: P.it.tag, mode: P.mode, harga: hargaNow() }] }).then(function () { S.katalog = null; P.ada = true; toast('Harga ' + P.it.tag + ' tersimpan dan tampil di toko.'); });
   }
   function bookingForm() {
     modal('<h2>Booking ' + esc(P.it.tag) + '</h2><p class="small muted" style="margin:6px 0 14px">Stok langsung terkunci. Data konsumen boleh diisi nanti; konsumen juga bisa melengkapinya sendiri lewat tautan.</p>' +
@@ -330,6 +371,113 @@
         S.katalog = null; tutup(); toast('Domba ' + P.it.tag + ' berhasil dibooking.'); go('/pesanan/' + d.booking.id);
       }, function (er) { b.disabled = false; $('#err').innerHTML = '<div class="err" role="alert">' + esc(er.message) + '</div>'; if (er.code === 'TAKEN' || er.code === 'GONE') S.katalog = null; });
     });
+  }
+
+  /* ================= RESELLER: ATUR HARGA (per ekor & massal) ================= */
+  var H = { rentang: '', q: '', f: 'semua', mode: 'kg' };
+  function pHarga() {
+    if (!perluReseller()) return; tab(true); muat();
+    getKatalog(true).then(function (d) { drawHargaPage(d); }, function (e) { gagal(e); });
+  }
+  function hargaRugi(x, mode, harga, mk) {
+    if (!harga) return '';
+    if (mode === 'kg') return harga < mk ? '⚠ Harga per kg di bawah modal (' + rp(mk) + ')' : '';
+    return harga < x.modalMax ? '⚠ Bisa rugi bila bobot akhir mendekati ' + kgf(x.max) + ' kg (modal sampai ' + rp(x.modalMax) + ')' : '';
+  }
+  function barisHarga(x, i) {
+    var h = x.harga && x.harga.ada ? x.harga : null, kunci = x.status !== 'Tersedia';
+    var chip = x.status === 'Dibooking Anda' ? '<span class="pill pink">Dibooking Anda</span>' : kunci ? '<span class="pill gray">Ditahan pembeli lain</span>' : h ? '<span class="pill">Tampil di toko</span>' : '<span class="pill gray">Belum diatur</span>';
+    return '<div class="srow' + (kunci ? ' kunci' : '') + '" data-i="' + i + '">' +
+      '<label class="srow-chk"><input type="checkbox" name="pilih"' + (kunci ? ' disabled' : '') + ' aria-label="Pilih ' + esc(x.tag) + '"></label>' +
+      '<div class="srow-img">' + (x.foto ? '<img src="' + esc(x.foto) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') + '</div>' +
+      '<div class="srow-info"><div><b>' + esc(x.tag) + '</b> ' + chip + '</div><div class="tiny muted">Target ' + kgf(x.min) + '–' + kgf(x.max) + ' kg · kini ' + (x.bobot ? kgf(x.bobot) + ' kg' : '–') + ' · modal ' + rp(x.modalMin) + '–' + rp(x.modalMax).replace('Rp', '') + '</div><div class="srow-warn tiny" hidden></div></div>' +
+      (kunci ? '<div class="srow-in ro">' + (h ? hargaTeks(h.mode, h.harga) : '') + '</div>'
+        : '<div class="srow-in"><select name="mode" aria-label="Cara harga ' + esc(x.tag) + '"><option value="kg"' + (!h || h.mode === 'kg' ? ' selected' : '') + '>Per kg</option><option value="flat"' + (h && h.mode === 'flat' ? ' selected' : '') + '>Harga tetap</option></select>' +
+          '<input class="input" name="harga" inputmode="numeric" autocomplete="off" placeholder="Belum diatur" value="' + (h ? Math.round(h.harga) : '') + '" aria-label="Harga ' + esc(x.tag) + '"></div>') + '</div>';
+  }
+  function drawHargaPage(d) {
+    var mk = d.reseller.modalKg, items = d.items, cnt = {}, tersedia = items.filter(function (x) { return x.status === 'Tersedia'; }), tampil = tersedia.filter(function (x) { return x.harga && x.harga.ada; }).length;
+    items.forEach(function (x) { var k = x.min + '-' + x.max; cnt[k] = (cnt[k] || 0) + 1; });
+    var maxModal = items.reduce(function (m, x) { return Math.max(m, x.modalMax || 0); }, 0);
+    var chips = '<button type="button" class="chip" data-k="">Semua (' + items.length + ')</button>' + d.grup.map(function (g) { return '<button type="button" class="chip" data-k="' + esc(g.key) + '">' + kgf(g.min) + '–' + kgf(g.max) + ' kg (' + (cnt[g.key] || 0) + ')</button>'; }).join('');
+    render(head(d.reseller, 'Admin reseller', { keluar: true, home: '#/dasbor' }) + '<div class="wrap mid"><main class="stack">' +
+      '<div class="stack-s"><h1>Atur harga</h1><p class="muted">Isi harga jual tiap domba, atau centang beberapa domba lalu terapkan harga sekaligus. Domba yang sudah ada harganya otomatis tampil di toko konsumen Anda.</p></div>' +
+      '<div class="card small row between"><span>Domba tersedia: <b>' + tersedia.length + '</b></span><span>Tampil di toko: <b>' + tampil + '</b> · belum diatur: <b>' + (tersedia.length - tampil) + '</b></span></div>' +
+      '<div class="card stack hs-tools"><div class="chips scroll" id="h-chips" role="group" aria-label="Filter target bobot">' + chips + '</div>' +
+      '<div class="row"><input class="input" id="h-cari" type="search" placeholder="Cari eartag" autocomplete="off" aria-label="Cari eartag"><select class="input" id="h-filter" aria-label="Saring" style="max-width:150px"><option value="semua">Semua</option><option value="atur">Sudah diatur</option><option value="belum">Belum diatur</option></select></div>' +
+      '<div class="row between"><label class="check"><input type="checkbox" id="h-all"> Centang semua yang terlihat</label><span class="tiny muted" id="h-count"></span></div></div>' +
+      '<section class="card stack"><b class="h3">Atur sekaligus untuk yang dicentang</b>' +
+      '<div class="seg" role="group" aria-label="Cara harga"><button type="button" id="h-m-kg" data-m="kg">Per kg</button><button type="button" id="h-m-flat" data-m="flat">Harga tetap</button></div>' +
+      '<div class="field"><label for="h-nilai">Harga (Rp)</label><input id="h-nilai" inputmode="numeric" autocomplete="off" placeholder="mis. 115000"></div><div class="chips" id="h-presets"></div>' +
+      '<div class="row"><button class="btn grow" type="button" id="h-terapkan">Terapkan ke yang dicentang</button><button class="btn ghost" type="button" id="h-sembunyi">Sembunyikan</button></div>' +
+      '<span class="tiny muted">Harga hanya diisikan ke baris yang dicentang. Tekan “Simpan perubahan” di bawah untuk menyimpannya. “Sembunyikan” mengosongkan harga sehingga domba tidak tampil di toko.</span></section>' +
+      '<div class="card srow-list" id="h-list">' + items.map(barisHarga).join('') + '</div>' +
+      '<p class="tiny muted">Per kg = konsumen membayar bobot akhir × harga/kg (maksimal sampai batas atas target). Harga tetap = sama berapa pun bobot akhir. Domba yang sudah dibooking tidak bisa diubah di sini; ubah lewat menu Pesanan.</p></main></div>' +
+      '<div class="savebar" id="h-bar" hidden><span id="h-n"></span><button class="btn sm" id="h-simpan" type="button">Simpan perubahan</button></div>' + tabs('harga'));
+    var list = $('#h-list'), rows = $all('.srow', list), all = $('#h-all'), bar = $('#h-bar');
+    var orig = items.map(function (x) { var h = x.harga && x.harga.ada ? x.harga : null; return { mode: h ? h.mode : 'kg', harga: h ? String(Math.round(h.harga)) : '' }; });
+    function cur(r) { var m = $('[name=mode]', r), h = $('[name=harga]', r); return m ? { mode: m.value, harga: digits(h.value) } : null; }
+    function kotor(r) { var c = cur(r); if (!c) return false; var o = orig[Number(r.dataset.i)]; return c.harga !== o.harga || (c.harga !== '' && c.mode !== o.mode); }
+    function warn(r) {
+      var c = cur(r), w = $('.srow-warn', r); if (!c || !w) return; var x = items[Number(r.dataset.i)], msg = hargaRugi(x, c.mode, Number(c.harga), mk);
+      w.hidden = !msg; w.textContent = msg;
+    }
+    function refresh() {
+      var n = 0, dipilih = 0, terlihat = 0;
+      rows.forEach(function (r) { var k = kotor(r); r.classList.toggle('dirty', k); if (k) n++; warn(r); if (!r.hidden) terlihat++; var cb = $('[name=pilih]', r); if (cb && !cb.disabled && cb.checked) dipilih++; });
+      bar.hidden = !n; $('#h-n').textContent = n + ' domba diubah';
+      $('#h-count').textContent = 'Terlihat ' + terlihat + ' · dicentang ' + dipilih;
+      $('#h-terapkan').textContent = dipilih ? 'Terapkan ke ' + dipilih + ' domba' : 'Terapkan ke yang dicentang';
+    }
+    function apply() {
+      var q = String(H.q || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      rows.forEach(function (r) {
+        var x = items[Number(r.dataset.i)], c = cur(r), ada = x.harga && x.harga.ada || (c && c.harga !== '');
+        var ok = (!H.rentang || (x.min + '-' + x.max) === H.rentang) && (!q || x.tag.toLowerCase().replace(/[^a-z0-9]/g, '').indexOf(q) > -1) && (H.f === 'semua' || (H.f === 'atur' && ada) || (H.f === 'belum' && !ada));
+        r.hidden = !ok;
+      });
+      $all('#h-chips .chip').forEach(function (c) { var on = (c.dataset.k || '') === H.rentang; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      refresh();
+    }
+    function presets() {
+      var v = H.mode === 'kg' ? [mk + 10000, mk + 20000, mk + 30000] : [0.4, 0.8, 1.2].map(function (a) { return Math.round((maxModal + a * 1000000) / 50000) * 50000; });
+      $('#h-presets').innerHTML = v.map(function (n) { return '<button type="button" class="chip" data-v="' + n + '">' + hargaTeks(H.mode, n) + '</button>'; }).join('');
+      $('#h-m-kg').classList.toggle('on', H.mode === 'kg'); $('#h-m-flat').classList.toggle('on', H.mode === 'flat');
+    }
+    $('#h-m-kg').onclick = function () { H.mode = 'kg'; presets(); }; $('#h-m-flat').onclick = function () { H.mode = 'flat'; presets(); };
+    $('#h-presets').onclick = function (e) { var b = e.target.closest('[data-v]'); if (b) $('#h-nilai').value = b.dataset.v; };
+    $('#h-chips').onclick = function (e) { var b = e.target.closest('.chip'); if (!b) return; H.rentang = b.dataset.k || ''; apply(); };
+    $('#h-cari').value = H.q; $('#h-filter').value = H.f;
+    $('#h-cari').oninput = function () { H.q = this.value; apply(); }; $('#h-filter').onchange = function () { H.f = this.value; apply(); };
+    all.onchange = function () { rows.forEach(function (r) { var cb = $('[name=pilih]', r); if (cb && !cb.disabled && !r.hidden) cb.checked = all.checked; }); refresh(); };
+    list.addEventListener('input', refresh); list.addEventListener('change', refresh);
+    function dipilihRows() { return rows.filter(function (r) { var cb = $('[name=pilih]', r); return cb && !cb.disabled && cb.checked && !r.hidden; }); }
+    $('#h-terapkan').onclick = function () {
+      var pr = dipilihRows(), v = digits($('#h-nilai').value);
+      if (!pr.length) return toast('Centang dulu domba yang mau diatur.');
+      if (!v) return toast('Isi harga dulu.');
+      var n = Number(v), er = H.mode === 'kg' ? (n < 50000 || n > 400000 ? 'Harga per kg tidak masuk akal. Cek lagi angkanya.' : '') : (n < 1000000 || n > 40000000 ? 'Harga per ekor tidak masuk akal. Cek lagi angkanya.' : '');
+      if (er) return toast(er);
+      pr.forEach(function (r) { $('[name=mode]', r).value = H.mode; $('[name=harga]', r).value = v; });
+      refresh(); toast(pr.length + ' domba diisi. Tekan “Simpan perubahan” untuk menyimpan.');
+    };
+    $('#h-sembunyi').onclick = function () {
+      var pr = dipilihRows(); if (!pr.length) return toast('Centang dulu domba yang mau disembunyikan.');
+      pr.forEach(function (r) { $('[name=harga]', r).value = ''; }); refresh(); toast(pr.length + ' domba akan disembunyikan dari toko. Tekan “Simpan perubahan”.');
+    };
+    $('#h-simpan').onclick = function () {
+      var btn = this, ch = rows.filter(kotor), bad = null;
+      ch.forEach(function (r) {
+        var c = cur(r), n = Number(c.harga); if (bad || !n) return;
+        if (c.mode === 'kg' ? (n < 50000 || n > 400000) : (n < 1000000 || n > 40000000)) bad = r;
+      });
+      if (bad) { toast('Harga ' + items[Number(bad.dataset.i)].tag + ' tidak masuk akal. Cek lagi angkanya.'); bad.scrollIntoView({ block: 'center' }); $('[name=harga]', bad).focus(); return; }
+      btn.disabled = true; btn.textContent = 'Menyimpan ' + ch.length + ' domba…';
+      api('rsSimpanHargaMassal', { items: ch.map(function (r) { var c = cur(r); return { tag: items[Number(r.dataset.i)].tag, mode: c.mode, harga: Number(c.harga) || 0 }; }) }).then(function (res) {
+        S.katalog = null; return getKatalog(true).then(function (nd) { drawHargaPage(nd); toast(res.tersimpan + ' domba disimpan. Toko sudah diperbarui.'); });
+      }, function (er) { btn.disabled = false; btn.textContent = 'Simpan perubahan'; toast(er.message); });
+    };
+    presets(); apply();
   }
 
   /* ================= RESELLER: PESANAN ================= */
@@ -489,6 +637,7 @@
     'salin': function (el) { copy(el.dataset.t); },
     'video': function (el) { modal('<div class="row between" style="margin-bottom:8px"><b>Video domba</b><button class="btn sm ghost" type="button" data-act="tutup">Tutup</button></div><iframe src="' + esc(el.dataset.src) + '" allow="autoplay; fullscreen" allowfullscreen title="Video domba"></iframe><p class="tiny muted" style="margin-top:8px">Video dari kandang Qurbandong (Google Drive).</p>', 'vid'); },
     'foto': function (el) { modal('<div class="row between" style="margin-bottom:8px"><b>Foto domba</b><button class="btn sm ghost" type="button" data-act="tutup">Tutup</button></div><img src="' + esc(el.dataset.src.replace('sz=w800', 'sz=w1600')) + '" alt="Foto domba" style="width:100%;border-radius:12px" referrerpolicy="no-referrer">', 'vid'); },
+    't-filter': function (el) { T.rentang = el.dataset.k || ''; drawToko(); },
     'filter-kat': function (el) { filterKat = el.dataset.k; if (S.katalog) drawKatalog(S.katalog); },
     'mode': function (el) { P.mode = el.dataset.m; drawHarga(); },
     'kurang': function () { if (P.mode === 'kg') P.kg = Math.max(50000, P.kg - 5000); else P.flat = Math.max(1000000, P.flat - 50000); drawHarga(); },
@@ -522,11 +671,12 @@
     switch (p[0]) {
       case undefined: return pHome();
       case 'masuk': return pMasuk();
-      case 'toko': return pToko(p[1] || 'baby-aqiqah');
+      case 'toko': return p[2] ? pTokoDomba(p[1] || 'baby-aqiqah', p[2]) : pToko(p[1] || 'baby-aqiqah');
       case 'pantau': return pPantau(p[1] || '');
       case 'lengkapi': return pLengkapi(p[1] || '');
       case 'dasbor': return pDasbor();
       case 'katalog': return pKatalog();
+      case 'harga': return pHarga();
       case 'domba': return pDomba(String(p[1] || '').toUpperCase());
       case 'pesanan': return p[1] ? pPesananDetail(p[1]) : pPesanan();
       case 'admin': return p[1] ? pAdminDetail(p[1]) : pAdmin();
