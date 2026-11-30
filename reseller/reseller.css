@@ -212,3 +212,7 @@ main.pb-cta{padding-bottom:110px}
 .savebar{position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom,0));background:var(--ink);color:#fff;z-index:19;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 20px;font-weight:600;font-size:14px}
 body.ada-tab main{padding-bottom:150px}
 @media print{.tabs,.top{display:none}}
+
+.lain-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;text-decoration:none;color:inherit}
+.lain-row .grow{min-width:0}
+.hp-jebak{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
