@@ -240,6 +240,16 @@
     }, function (e) { gagal(e, kembali); });
   }
   var TD = null;
+  function gantiSandiForm() {
+    modal('<h2>Ganti kata sandi</h2><form id="f-gs" class="stack" style="margin-top:12px" novalidate>' + field('gs-l', 'Kata sandi lama', '', { type: 'password', auto: 'current-password' }) + field('gs-b', 'Kata sandi baru', '', { type: 'password', auto: 'new-password', hint: 'Minimal 8 karakter.' }) + field('gs-u', 'Ulangi kata sandi baru', '', { type: 'password', auto: 'new-password' }) +
+      '<div id="err"></div><div class="row"><button class="btn ghost grow" type="button" data-act="tutup">Batal</button><button class="btn grow" type="submit">Simpan</button></div></form>');
+    $('#f-gs').addEventListener('submit', function (e) {
+      e.preventDefault(); var b = $('#f-gs button[type=submit]'); $('#err').innerHTML = '';
+      if (val('gs-b') !== val('gs-u')) { $('#err').innerHTML = '<div class="err" role="alert">Kata sandi baru dan pengulangannya tidak sama.</div>'; return; }
+      b.disabled = true;
+      api('rsGantiSandi', { lama: val('gs-l'), baru: val('gs-b') }).then(function () { tutup(); toast('Kata sandi diganti.'); }, function (er) { b.disabled = false; $('#err').innerHTML = '<div class="err" role="alert">' + esc(er.message) + '</div>'; });
+    });
+  }
   function pesanForm() {
     var d = TD.d, x = d.domba, res = d.reseller;
     modal('<h2>Pesan ' + esc(x.tag) + '</h2><p class="small muted" style="margin:6px 0 14px">Domba langsung dikunci atas nama Anda. Tanpa daftar akun; Anda mendapat tautan untuk memantau pesanan.</p>' +
@@ -335,6 +345,7 @@
         (d.perlu.length ? '<section class="stack-s"><h2>Perlu tindakan</h2>' + d.perlu.map(function (p) { return '<a class="card row between" style="text-decoration:none" href="#/pesanan/' + p.id + '"><div><b>' + esc(p.tag) + (p.nama ? ' · ' + esc(p.nama) : '') + '</b><div class="small muted">' + esc(p.alasan) + '</div></div><span aria-hidden="true">›</span></a>'; }).join('') + '</section>' : '') +
         '<a class="btn block" href="#/katalog">Lihat katalog domba</a>' +
         '<section class="card soft stack-s"><b>Toko untuk konsumen Anda</b><div class="link-box"><span>' + esc(tokoUrl) + '</span><button class="btn sm dark" type="button" data-act="salin" data-t="' + esc(tokoUrl) + '">Salin</button></div><div class="small">Bagikan ke calon pembeli. Domba yang sudah Anda beri harga (menu Harga) otomatis tampil di sini.</div></section>' +
+        '<section class="card row between"><div><b>Akun</b><div class="small muted">' + esc((S.sesi && S.sesi.email) || '') + '</div></div><button class="btn sm ghost" type="button" data-act="ganti-sandi">Ganti sandi</button></section>' +
         '<div class="small muted">Rekening setoran dikonfirmasi langsung ke Qurbandong. Penimbangan akhir ' + tglIso(d.tgl.timbang) + '.</div></main></div>' + tabs('dasbor'));
     }, function (e) { gagal(e); });
   }
@@ -692,6 +703,7 @@
     'salin': function (el) { copy(el.dataset.t); },
     'video': function (el) { modal('<div class="row between" style="margin-bottom:8px"><b>Video domba</b><button class="btn sm ghost" type="button" data-act="tutup">Tutup</button></div><iframe src="' + esc(el.dataset.src) + '" allow="autoplay; fullscreen" allowfullscreen title="Video domba"></iframe><p class="tiny muted" style="margin-top:8px">Video dari kandang Qurbandong (Google Drive).</p>', 'vid'); },
     'foto': function (el) { modal('<div class="row between" style="margin-bottom:8px"><b>Foto domba</b><button class="btn sm ghost" type="button" data-act="tutup">Tutup</button></div><img src="' + esc(el.dataset.src.replace('sz=w800', 'sz=w1600')) + '" alt="Foto domba" style="width:100%;border-radius:12px" referrerpolicy="no-referrer">', 'vid'); },
+    'ganti-sandi': gantiSandiForm,
     'pesan-toko': function () { if (TD) pesanForm(); },
     't-filter': function (el) { T.rentang = el.dataset.k || ''; drawToko(); },
     'filter-kat': function (el) { filterKat = el.dataset.k; if (S.katalog) drawKatalog(S.katalog); },
