@@ -26,6 +26,11 @@
     var d = new Date(s); if (isNaN(d)) return esc(s);
     return d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear() + (jam ? ', ' + ('0' + d.getHours()).slice(-2) + '.' + ('0' + d.getMinutes()).slice(-2) : '');
   }
+  function jt7(d) {
+    var m = String((d.konsumen && d.konsumen.tglKirim) || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return '';
+    var t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) - 7 * 86400000);
+    return t.getUTCFullYear() + '-' + ('0' + (t.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + t.getUTCDate()).slice(-2);
+  }
   function tglIso(s) { if (!s) return ''; var m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Number(m[3]) + ' ' + BULAN[Number(m[2]) - 1] + ' ' + m[1] : esc(s); }
   function waNum(n) { var d = String(n || '').replace(/\D/g, ''); if (d.indexOf('0') === 0) d = '62' + d.slice(1); else if (d.charAt(0) === '8') d = '62' + d; return d; }
   function digits(s) { return String(s || '').replace(/\D/g, ''); }
@@ -175,20 +180,26 @@
     if (res.fb) a.push('<a href="https://facebook.com/' + encodeURIComponent(res.fb) + '" target="_blank" rel="noopener">Facebook ' + esc(res.fb) + '</a>');
     return a.length ? '<div class="small" style="margin-top:6px">' + a.join(' · ') + '</div>' : '';
   }
+  function aturanToko(d) {
+    return '<section class="card soft stack-s aturan"><b>Ketentuan pemesanan</b>' +
+      '<div class="aturan-row"><span class="aturan-i">💰</span><div><b>DP ' + d.dpPersen + '%</b><div class="small muted">Dibayar setelah Anda memesan, untuk mengunci domba pilihan.</div></div></div>' +
+      '<div class="aturan-row"><span class="aturan-i">📅</span><div><b>Pelunasan H-7</b><div class="small muted">Lunas paling lambat 7 hari sebelum tanggal pengiriman.</div></div></div>' +
+      '<div class="aturan-row"><span class="aturan-i">🛡️</span><div><b>Garansi sakit, kematian 💀 &amp; cacat ♿</b><div class="small muted">Domba yang sakit, mati, atau cacat sebelum diterima menjadi tanggungan penjual.</div></div></div></section>';
+  }
   function caraPesan(d) {
     var langkah = [
       ['Pilih domba', 'Lihat foto, video, dan bobot terakhir. Domba yang Anda pilih punya eartag sendiri, bukan domba "acak".'],
       ['Tekan "Pesan sekarang"', 'Isi nama dan nomor WhatsApp. Domba langsung dikunci atas nama Anda, tanpa daftar akun.'],
       ['Bayar DP ' + d.dpPersen + '%', 'Penjual menghubungi Anda lewat WhatsApp. Nomor rekening tujuan ada di halaman pantau pesanan Anda.'],
       ['Pantau domba Anda', 'Foto dan video diperbarui tiap bulan. Bobot akhir ditimbang menjelang Iduladha dan dikabari lewat tautan pantau.'],
-      ['Pelunasan & pengiriman', 'Lunas paling lambat H-1 pengiriman. Anda memilih tanggal kirim saat melengkapi data pesanan.']
+      ['Pelunasan & pengiriman', 'Lunas paling lambat H-7 sebelum pengiriman. Anda memilih tanggal kirim saat melengkapi data pesanan.']
     ];
     return '<section class="stack-s"><h2>Cara memesan</h2><div class="card stack-s">' + langkah.map(function (l, i) {
       return '<div class="langkah"><div class="no">' + (i + 1) + '</div><div><b>' + l[0] + '</b><div class="small muted">' + l[1] + '</div></div></div>';
     }).join('') + '</div><div class="card soft small stack-s"><b>Penting diketahui</b>' +
       '<div>• Harga per kg: total = bobot akhir × harga/kg, maksimal sampai batas atas target bobot. Harga tetap: total sama berapa pun bobot akhir.</div>' +
       '<div>• Pesanan dikunci di awal. Hubungi penjual bila ingin membatalkan atau mengganti domba.</div>' +
-      '<div>• Simpan tautan pantau Anda; itu "kunci" pesanan Anda dan tanpa kata sandi.</div></div></section>';
+      '<div>• Garansi sakit, kematian &amp; cacat berlaku untuk domba pesanan Anda sampai diterima.</div><div>• Simpan tautan pantau Anda; itu "kunci" pesanan Anda dan tanpa kata sandi.</div></div></section>';
   }
   function pToko(slug) {
     tab(false); muat('Memuat toko…');
@@ -206,7 +217,7 @@
         return '<' + (wl ? 'a href="' + esc(wl) + '" target="_blank" rel="noopener"' : 'div') + ' class="card lain-row"><div class="grow"><b>' + kgf(r.min) + '–' + kgf(r.max) + ' kg</b><div class="tiny muted">' + r.n + ' ekor tersedia di kandang</div></div><span class="small bold">' + (wl ? 'Tanya harga →' : 'Harga menyusul') + '</span></' + (wl ? 'a' : 'div') + '>';
       }).join('');
       render(head(res, 'Domba qurban ' + (res.musim || ''), { judul: res.nama }) + '<div class="wrap grid-w"><main class="stack">' +
-        '<div class="stack-s"><h1>Pilih domba qurbanmu</h1><p class="muted">Domba asli bereartag, dipilih langsung dari kandang Qurbandong. DP ' + d.dpPersen + '%, lunasi paling lambat H-1 pengiriman.</p></div>' +
+        '<div class="stack-s"><h1>Pilih domba qurbanmu</h1><p class="muted">Domba asli bereartag, dipilih langsung dari kandang Qurbandong. DP ' + d.dpPersen + '%, lunasi paling lambat H-7 sebelum pengiriman.</p></div>' + aturanToko(d) +
         (d.items.length ? '<div class="chips scroll" id="t-chips" role="group" aria-label="Filter target bobot">' + chips + '</div><span class="small muted" id="t-count"></span><div class="grid-s" id="t-grid"></div>'
           : '<div class="card center muted">Katalog sedang disiapkan. Silakan hubungi kami lewat WhatsApp.</div>') +
         (lain ? '<section class="stack-s"><h2>Bobot lain yang bisa dipesan</h2><p class="small muted">Stok di kandang yang belum tampil di katalog. Tanyakan harganya, kami kabari lewat WhatsApp.</p><div class="stack-s">' + lain + '</div></section>' : '') +
@@ -230,7 +241,7 @@
         mediaHtml(x, true) + thumbsHtml(x) +
         '<div class="mets"><div class="stat"><small>Target bobot</small><b>' + kgf(x.min) + '–' + kgf(x.max) + ' kg</b></div><div class="stat"><small>Bobot terakhir</small><b>' + (x.bobot ? kgf(x.bobot) + ' kg' : '–') + '</b><em>' + (x.tglTimbang ? 'timbang ' + tglIso(x.tglTimbang) : '') + '</em></div><div class="stat"><small>Kenaikan</small><b>' + (x.naikBulan ? '+' + kgf(x.naikBulan) + ' kg' : '–') + '</b><em>per bulan</em></div></div>' +
         '<section class="card pink stack-s"><div class="small muted">Harga</div><div class="harga-besar">' + hargaTeks(d.mode, d.harga) + '</div><div class="small muted">' + (kgm ? 'Estimasi ' + rp(d.est) + ' untuk ' + kgf(mid) + ' kg' : 'Harga tetap per ekor, berapa pun bobot akhirnya') + '</div>' +
-        '<div class="kv"><span>DP ' + d.dpPersen + '%</span><b>' + rp(d.dp) + '</b></div><div class="kv"><span>Pelunasan</span><b>paling lambat H-1 pengiriman</b></div></section>' +
+        '<div class="kv"><span>DP ' + d.dpPersen + '%</span><b>' + rp(d.dp) + '</b></div><div class="kv"><span>Pelunasan</span><b>paling lambat H-7 sebelum pengiriman</b></div></section>' +
         (kgm ? '<div class="card soft small">Harga akhir = bobot saat timbang akhir × ' + rp(d.harga) + '/kg, maksimal sampai batas atas target (' + kgf(x.max) + ' kg). Lebih dari target = bonus untuk Anda.</div>' : '') +
         (rw.length ? '<section class="card stack-s"><b>Riwayat bobot</b>' + rw.map(function (r) { return kv(tglIso(r.t), kgf(r.kg) + ' kg'); }).join('') + '</section>' : '') +
         '</main></div><div class="sticky-cta"><div class="grow"><div class="tiny muted">Harga</div><b style="font-family:var(--display);font-size:19px">' + hargaTeks(d.mode, d.harga) + '</b></div>' +
@@ -255,7 +266,7 @@
     modal('<h2>Pesan ' + esc(x.tag) + '</h2><p class="small muted" style="margin:6px 0 14px">Domba langsung dikunci atas nama Anda. Tanpa daftar akun; Anda mendapat tautan untuk memantau pesanan.</p>' +
       '<form id="f-pesan" class="stack" novalidate>' + field('o-nama', 'Nama Anda', '', { auto: 'name' }) + field('o-wa', 'Nomor WhatsApp', '', { type: 'tel', inputmode: 'tel', ph: '08…', auto: 'tel' }) + field('o-cat', 'Catatan (opsional)', '', { area: true }) +
       '<div class="hp-jebak" aria-hidden="true"><label>Website<input id="o-web" tabindex="-1" autocomplete="off"></label></div>' +
-      '<div class="card soft small stack-s">' + kv('Harga', hargaTeks(d.mode, d.harga)) + kv('DP ' + d.dpPersen + '%', rp(d.dp)) + '<div class="muted">Setelah memesan, ' + esc(res.nama) + ' menghubungi Anda lewat WhatsApp untuk DP. Lunas paling lambat H-1 pengiriman.</div></div>' +
+      '<div class="card soft small stack-s">' + kv('Harga', hargaTeks(d.mode, d.harga)) + kv('DP ' + d.dpPersen + '%', rp(d.dp)) + '<div class="muted">Setelah memesan, ' + esc(res.nama) + ' menghubungi Anda lewat WhatsApp untuk DP. Lunas paling lambat H-7 sebelum pengiriman.</div></div>' + aturanToko(d) +
       '<div id="err"></div><div class="row"><button class="btn ghost grow" type="button" data-act="tutup">Batal</button><button class="btn grow" type="submit">Pesan sekarang</button></div></form>');
     $('#f-pesan').addEventListener('submit', function (e) {
       e.preventDefault(); var b = $('#f-pesan button[type=submit]'); b.disabled = true; $('#err').innerHTML = '';
@@ -284,7 +295,7 @@
       var h = d.harga, dm = d.domba || {}, k = d.konsumen, batal = d.status !== 'Aktif';
       var L = d.langkah.map(function (l, i) { return l; });
       var judul = ['Domba dibooking', 'DP ' + d.reseller.dpPersen + '% diterima', 'Timbang bobot akhir', 'Pelunasan', 'Pengiriman'];
-      var ket = [tglIso(L[0].t), '', L[2].ok ? 'Bobot akhir ' + kgf(h.bobotAkhir) + ' kg' : (L[2].t ? 'Sekitar ' + tglIso(L[2].t) + ', dengan foto dan video' : ''), 'Paling lambat H-1 pengiriman', L[4].t ? 'Tanggal kirim ' + tglIso(L[4].t) : 'Isi tanggal kirim di "Lengkapi data"'];
+      var ket = [tglIso(L[0].t), '', L[2].ok ? 'Bobot akhir ' + kgf(h.bobotAkhir) + ' kg' : (L[2].t ? 'Sekitar ' + tglIso(L[2].t) + ', dengan foto dan video' : ''), 'Paling lambat H-7 sebelum pengiriman', L[4].t ? 'Tanggal kirim ' + tglIso(L[4].t) : 'Isi tanggal kirim di "Lengkapi data"'];
       var next = -1; L.forEach(function (l, i) { if (!l.ok && next < 0) next = i; });
       var lang = L.map(function (l, i) { return '<div class="langkah ' + (l.ok ? 'done' : i === next ? 'next' : '') + '"><div class="no">' + (l.ok ? '✓' : i + 1) + '</div><div><b>' + judul[i] + '</b><div class="small muted">' + esc(ket[i]) + '</div></div></div>'; }).join('');
       var bobot = (dm.riwayat && dm.riwayat.length) ? dm.riwayat[dm.riwayat.length - 1] : null;
@@ -298,7 +309,7 @@
         (h.mode === 'kg' && !h.final ? '<div class="small muted" style="padding:6px 0">Harga ' + rp(h.hargaJual) + '/kg, mengikuti bobot saat ditimbang.</div>' : '') +
         kv('Sudah dibayar', '<span class="pos">' + rp(h.paid) + '</span>') + kv(h.final ? 'Sisa pembayaran' : 'Perkiraan sisa', rp(h.sisa)) + (h.kelebihan ? kv('Kelebihan bayar', rp(h.kelebihan)) : '') + '</div>' +
         rekHtml(d.reseller) +
-        '<p class="small muted">DP ' + d.reseller.dpPersen + '%: ' + rp(h.dp) + '. Lunas paling lambat H-1 pengiriman' + (d.jatuhTempo ? ' (' + tglIso(d.jatuhTempo) + ')' : '') + '. Pembayaran dilakukan ke ' + esc(d.reseller.nama) + '.</p></section>' +
+        '<p class="small muted">DP ' + d.reseller.dpPersen + '%: ' + rp(h.dp) + '. Lunas paling lambat H-7 sebelum pengiriman' + (jt7(d) ? ' (' + tglIso(jt7(d)) + ')' : '') + '. Pembayaran dilakukan ke ' + esc(d.reseller.nama) + '.</p></section>' +
         '<section class="stack-s"><h2>Perjalanan pesanan</h2><div>' + lang + '</div></section>' +
         (!batal && h.paid < h.dp && d.reseller.wa ? '<a class="btn block" target="_blank" rel="noopener" href="' + esc(waLink(d.reseller, 'Assalamu\'alaikum ' + d.reseller.nama + ', saya ' + (k.nama || '') + ' pemesan domba ' + d.tag + ' (pesanan ' + d.id + '). Saya ingin konfirmasi DP ' + rp(h.dp) + '.')) + '">Konfirmasi DP lewat WhatsApp</a>' : '') +
         (batal ? '' : '<a class="btn block" href="#/lengkapi/' + token + '">' + (d.dataLengkap ? 'Ubah data pesanan' : 'Lengkapi data pesanan') + '</a>') +
@@ -315,7 +326,7 @@
         '<form id="f-len" class="stack" novalidate>' +
         field('nama', 'Nama pemesan', k.nama, { auto: 'name' }) + field('wa', 'WhatsApp pemesan', k.wa, { type: 'tel', inputmode: 'tel', auto: 'tel', ph: '08…' }) +
         field('shohibul', 'Nama shohibul qurban', k.shohibul, { hint: 'Nama yang disebut saat penyembelihan. Beberapa nama dipisah koma.' }) +
-        field('tglKirim', 'Tanggal kirim', k.tglKirim, { type: 'date', min: today, hint: 'Pelunasan paling lambat sehari sebelum tanggal ini.' }) +
+        field('tglKirim', 'Tanggal kirim', k.tglKirim, { type: 'date', min: today, hint: 'Pelunasan paling lambat 7 hari sebelum tanggal ini.' }) +
         field('alamatKirim', 'Alamat kirim', k.alamatKirim, { area: true }) + field('penerima', 'Nama penerima', k.penerima) +
         field('hpPenerima', 'HP penerima', k.hpPenerima, { type: 'tel', inputmode: 'tel', ph: '08…' }) + field('catatan', 'Catatan (opsional)', k.catatan, { area: true }) +
         '<div id="err"></div><button class="btn block" type="submit">Simpan data</button></form></main></div>');
