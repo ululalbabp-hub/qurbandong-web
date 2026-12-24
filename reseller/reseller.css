@@ -217,3 +217,7 @@ body.ada-tab main{padding-bottom:150px}
 .lain-row .grow{min-width:0}
 .hp-jebak{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 footer.kaki a{color:inherit;font-weight:700}
+
+/* ketentuan pemesanan di toko */
+.aturan-row{display:flex;gap:12px;align-items:flex-start}
+.aturan-i{flex:none;width:34px;height:34px;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:18px}
